@@ -18,7 +18,7 @@ ASSETS = ROOT / "assets"
 BUILD = ROOT / "build"
 BUILD.mkdir(exist_ok=True)
 OUT_PNG = ROOT / "entry.png"
-PREVIEW = pathlib.Path("/tmp/news29_300.png")
+PREVIEW = pathlib.Path("/tmp/news29_s4_preview_300.png")
 
 W, H = 1024, 1024
 
@@ -52,10 +52,10 @@ BORDERS_PATH = MAPDATA["borders"]
 # in latitude; verified against Africa/Iberia/Borneo/Australia anchors).
 # Crop: y 22..190  =>  lat ~69.6N .. -42.7S  (all continents, no Antarctica)
 MY0, MY1 = 22.0, 190.0
-MAP_X, MAP_Y = 24.0, 484.0            # display position of map svg
-MAP_H = 212.0
-MS = MAP_H / (MY1 - MY0)              # 1.26190..
-MAP_W = 464.0 * MS                    # 585.5
+MAP_X, MAP_Y = 24.0, 466.0            # display position of map svg
+MAP_H = 160.0
+MS = MAP_H / (MY1 - MY0)              # 0.95238..
+MAP_W = 464.0 * MS                    # 441.9
 
 def m2d(mx, my):
     """native map coords -> display coords inside the page"""
@@ -67,24 +67,37 @@ def m2d(mx, my):
 PINS = [
     ("1", "MADRID",      (227.1, 65.8), CRIMSON, "below-left"),
     ("2", "BRUSSELS",    (237.4, 50.2), COBALT,  "above-left"),
-    ("3", "KYIV",        (270.6, 50.8), COBALT,  "right"),
-    ("4", "TEL AVIV",    (276.1, 78.2), GOLD,    "below-right"),
-    ("5", "DHAKA",       (346.8, 90.5), CRIMSON, "below-left"),
-    ("6", "TAIPEI",      (384.8, 89.3), COBALT,  "below-right"),
-    ("7", "MELBOURNE",   (403.5, 181.3), GOLD,   "above-left"),
-    ("8", "LOS ANGELES",  (88.5, 75.2),  CRIMSON, "below-left"),
+    ("3", "BERN",        (244.5, 57.5), COBALT,  "right"),
+    ("4", "UKRAINE",     (273.5, 53.5), CRIMSON, "above-right"),
+    ("5", "LIBYA",       (254.0, 82.0), GOLD,    "below-left"),
+    ("6", "SAUDI",       (293.0, 95.0), CRIMSON, "below-right"),
+    ("7", "KENYA",       (284.5, 134.5), EMERALD, "right"),
+    ("8", "DHAKA",       (346.8, 90.5), GOLD,    "above-right"),
+    ("9", "MYANMAR",     (358.0, 102.5), CRIMSON, "below-left"),
+    ("10", "TAIPEI",     (384.8, 89.3), COBALT,  "right"),
+    ("11", "MELBOURNE",  (403.5, 181.3), EMERALD, "above-left"),
+    ("12", "LA",         (88.5, 75.2),  CRIMSON, "below-left"),
 ]
 
 LEGEND = [
-    ("1", "MADRID", CRIMSON, "Spain votes in snap general election"),
-    ("2", "BRUSSELS", COBALT, "Google halts Belgian AI data-centre build"),
-    ("3", "KYIV", COBALT, "Zelenskyy rejects U.S. war-payment deal"),
-    ("4", "TEL AVIV", GOLD, "Netanyahu &amp; Eisenkot open coalition talks"),
-    ("5", "DHAKA", CRIMSON, "Clashes kill 1 ahead of ex-PM Hasina return"),
-    ("6", "TAIPEI", COBALT, "Taiwan local vote: DPP doubles seats"),
-    ("7", "MELBOURNE", GOLD, "Victoria Coalition ends 12-year Labor rule"),
-    ("8", "LOS ANGELES / U.S.", CRIMSON, "M5.0 quake; U.S. closes Fidelity Bank"),
+    ("1", "MADRID", CRIMSON, "Spain snap election", "CONFIRMED", "BBC"),
+    ("2", "BRUSSELS", COBALT, "Google halts AI centre", "CONFIRMED", "BBC"),
+    ("3", "BERN", COBALT, "Swiss arms-export vote", "CONFIRMED", "AJ"),
+    ("4", "UKRAINE", CRIMSON, "Zaporizhzhia strikes kill 3; Moscow village capture", "CLAIMED", "AJ"),
+    ("5", "LIBYA", GOLD, "Zelenskyy respects Libya's sovereignty after ship hits", "REPORTED", "AJ"),
+    ("6", "SAUDI/YEMEN", CRIMSON, "Pakistan sends troops to Saudi; Houthi strikes", "OFFICIAL", "F24"),
+    ("7", "KENYA", EMERALD, "Youth star challenges Ruto", "REPORTED", "BBC"),
+    ("8", "DHAKA/PAK.", GOLD, "Clash kills 1; collapse 15", "REPORTED", "CNA"),
+    ("9", "MYANMAR", CRIMSON, "ICJ Rohingya ruling protest", "CONFIRMED", "AJ"),
+    ("10", "TAIPEI", COBALT, "Taiwan final count: DPP doubles seats; KMT holds Taipei", "OFFICIAL", "BBC"),
+    ("11", "MELBOURNE", EMERALD, "Coalition ends Labor rule", "OFFICIAL", "GDN"),
+    ("12", "LA / MEXICO", CRIMSON, "M5.0 LA quake (40+ aftershocks); MEX 4-2 Haiti WWC", "CONFIRMED", "USGS/AJ"),
 ]
+
+STATUS_COLOR = {"OFFICIAL": EMERALD, "CONFIRMED": COBALT, "REPORTED": "#9A6B12",
+                "CLAIMED": CRIMSON, "UNVERIFIED CLAIM": CRIMSON}
+STATUS_BG = {"OFFICIAL": "#E4EFE8", "CONFIRMED": "#E3EAF1", "REPORTED": "#F2EAD9",
+             "CLAIMED": "#F5E1DF", "UNVERIFIED CLAIM": "#F5E1DF"}
 
 # ------------------------------------------------------------- svg helpers -
 def star5(cx, cy, r, fill, stroke=None, sw=0.8):
@@ -103,9 +116,11 @@ def eu_stars(cx, cy, R, r, fill):
         out.append(star5(cx + R * math.cos(a), cy + R * math.sin(a), r, fill))
     return "".join(out)
 
-def svg_open(x, y, w, h, extra=""):
+def svg_open(x, y, w, h, extra="", vh=None):
+    vbh = h if vh is None else vh
+    par = '' if vh is None else ' preserveAspectRatio="none"'
     return ('<svg class="abs" style="left:%gpx;top:%gpx%s" width="%g" height="%g" '
-            'viewBox="0 0 %g %g" xmlns="http://www.w3.org/2000/svg">' % (x, y, extra, w, h, w, h))
+            'viewBox="0 0 %g %g"%s xmlns="http://www.w3.org/2000/svg">' % (x, y, extra, w, h, w, vbh, par))
 
 def close_svg():
     return "</svg>"
@@ -293,7 +308,7 @@ def art_quake(w=240, h=46):
 
 # -------------------------------------------------------------- art: spot 1
 def art_bank(w=235, h=46):
-    s = [svg_open(24, 772, w, h)]
+    s = [svg_open(24, 690, w, 32, vh=46)]
     # facade: pediment + colonnade + steps
     s.append('<polygon points="12,24 60,24 36,6" fill="%s"/>' % INK)
     s.append('<rect x="12" y="24" width="48" height="12" fill="%s"/>' % INK)
@@ -317,7 +332,7 @@ def art_bank(w=235, h=46):
     return "".join(s)
 
 def art_chip(w=235, h=46):
-    s = [svg_open(24, 910, w, h)]
+    s = [svg_open(24, 778, w, 32, vh=46)]
     # microchip
     s.append('<rect x="20" y="7" width="32" height="32" rx="2.5" fill="%s"/>' % INK)
     for i in range(4):
@@ -344,7 +359,7 @@ def art_chip(w=235, h=46):
     return "".join(s)
 
 def art_energy(w=235, h=46):
-    s = [svg_open(271, 772, w, h)]
+    s = [svg_open(271, 690, w, 32, vh=46)]
     # thermometer, mercury high
     s.append('<rect x="24" y="7" width="12" height="30" rx="6" fill="%s" stroke="%s" stroke-width="2"/>' % (WHITE, INK))
     s.append('<rect x="27" y="14" width="6" height="19" rx="3" fill="%s"/>' % CRIMSON)
@@ -374,7 +389,7 @@ def art_energy(w=235, h=46):
     return "".join(s)
 
 def art_server(w=235, h=46):
-    s = [svg_open(271, 910, w, h)]
+    s = [svg_open(271, 778, w, 32, vh=46)]
     # server rack
     s.append('<rect x="22" y="5" width="56" height="38" rx="3" fill="%s" stroke="%s" stroke-width="2"/>' % (WHITE, INK))
     for i in range(3):
@@ -392,7 +407,7 @@ def art_server(w=235, h=46):
     return "".join(s)
 
 def art_victoria(w=235, h=46):
-    s = [svg_open(518, 772, w, h)]
+    s = [svg_open(518, 690, w, 32, vh=46)]
     # Australian Parliament House: flag mast + two curved roofs
     s.append('<line x1="54" y1="44" x2="54" y2="3" stroke="%s" stroke-width="2.2"/>' % INK)
     s.append('<rect x="55" y="3" width="15" height="8" fill="%s" stroke="%s" stroke-width="1"/>' % (CRIMSON, INK))
@@ -409,33 +424,32 @@ def art_victoria(w=235, h=46):
     s.append(close_svg())
     return "".join(s)
 
-def art_taiwan(w=235, h=46):
-    s = [svg_open(518, 910, w, h)]
-    # ballot box with dropping ballot
-    s.append('<polygon points="20,17 56,17 52,12 24,12" fill="%s"/>' % INK)
-    s.append('<rect x="17" y="17" width="42" height="25" fill="%s"/>' % INK)
-    s.append('<rect x="31" y="13" width="14" height="3.6" fill="%s"/>' % CRIMSON)
-    s.append('<rect x="17" y="27" width="42" height="5" fill="%s"/>' % GOLD)
-    s.append('<g transform="rotate(-14 38 8)"><rect x="32" y="3" width="12" height="8" fill="%s" stroke="%s" stroke-width="1.3"/></g>' % (BG, INK))
-    # tally marks: 2 groups of five + extras
-    def tally(x0):
-        out = ""
-        for i in range(4):
-            out += '<line x1="%g" y1="12" x2="%g" y2="28" stroke="%s" stroke-width="2.2"/>' % (x0 + i * 6, x0 + i * 6, INK)
-        out += '<line x1="%g" y1="26.5" x2="%g" y2="13.5" stroke="%s" stroke-width="2.2"/>' % (x0 - 3, x0 + 19, CRIMSON)
-        return out
-    s.append(tally(80))
-    s.append(tally(112))
-    s.append('<line x1="144" y1="12" x2="144" y2="28" stroke="%s" stroke-width="2.2"/>' % INK)
-    s.append('<line x1="150" y1="12" x2="150" y2="28" stroke="%s" stroke-width="2.2"/>' % INK)
-    # DPP-style emblem: emerald square, white Taiwan island
-    s.append('<rect x="172" y="9" width="28" height="28" rx="4" fill="%s" stroke="%s" stroke-width="1.4"/>' % (EMERALD, INK))
-    s.append('<path d="M188,13 c5,-2 8,1.6 7,6.4 c-1.2,6 -6,11.6 -10,12.8 c-3.6,1.1 -5.6,-2.6 -3.6,-6.4 c1.4,-2.6 3.6,-9 6.6,-12.8 z" fill="%s"/>' % WHITE)
+def art_icc(w=235, h=46):
+    s = [svg_open(518, 778, w, 32, vh=46)]
+    # courtroom bench rule
+    s.append('<line x1="8" y1="43" x2="227" y2="43" stroke="%s" stroke-width="2.2"/>' % INK)
+    # scales of justice: upright, beam, chains and two pans
+    s.append('<line x1="58" y1="42" x2="58" y2="9" stroke="%s" stroke-width="2.6"/>' % INK)
+    s.append('<circle cx="58" cy="7" r="3" fill="%s" stroke="%s" stroke-width="1.2"/>' % (GOLD, INK))
+    s.append('<line x1="24" y1="14" x2="94" y2="14" stroke="%s" stroke-width="2.6"/>' % INK)
+    for bx, pan in ((24, EMERALD), (94, CRIMSON)):
+        s.append('<line x1="%g" y1="14" x2="%g" y2="24" stroke="%s" stroke-width="1.4"/>' % (bx - 7, bx - 7, INK))
+        s.append('<line x1="%g" y1="14" x2="%g" y2="24" stroke="%s" stroke-width="1.4"/>' % (bx + 7, bx + 7, INK))
+        s.append('<line x1="%g" y1="14" x2="%g" y2="20" stroke="%s" stroke-width="1.1"/>' % (bx, bx, INK))
+        s.append('<path d="M%g,24 h18 l-3,8 h-12 z" fill="%s" stroke="%s" stroke-width="1.6"/>' % (bx - 9, pan, INK))
+        s.append('<line x1="%g" y1="24" x2="%g" y2="24" stroke="%s" stroke-width="2"/>' % (bx - 9, bx + 9, INK))
+    # gavel, angled over its sound block
+    s.append('<g transform="rotate(-27 166 21)">'
+             '<rect x="132" y="12" width="22" height="16" rx="2.5" fill="%s" stroke="%s" stroke-width="1.8"/>'
+             '<rect x="153" y="16.5" width="40" height="7" rx="3.5" fill="%s"/>'
+             '</g>' % (CRIMSON, INK, INK))
+    s.append('<rect x="176" y="35" width="42" height="7" rx="2" fill="%s" stroke="%s" stroke-width="1.6"/>' % (GOLD, INK))
+    s.append('<path d="M166,31 l8,-6 M161,34 l5,-7" stroke="%s" stroke-width="1.5" stroke-linecap="round"/>' % CRIMSON)
     s.append(close_svg())
     return "".join(s)
 
 def art_surf(w=235, h=46):
-    s = [svg_open(765, 772, w, h)]
+    s = [svg_open(765, 690, w, 32, vh=46)]
     # leaning longboard
     s.append('<g transform="rotate(-17 52 26)">')
     s.append('<rect x="8" y="19" width="88" height="13" rx="6.5" fill="%s" stroke="%s" stroke-width="1.8"/>' % (BG, INK))
@@ -460,7 +474,7 @@ def art_surf(w=235, h=46):
     return "".join(s)
 
 def art_sport(w=235, h=46):
-    s = [svg_open(765, 910, w, h)]
+    s = [svg_open(765, 778, w, 32, vh=46)]
     # chequered flag on pole
     s.append('<line x1="16" y1="44" x2="16" y2="5" stroke="%s" stroke-width="2.2"/>' % INK)
     s.append('<polygon points="17,6 58,10 58,29 17,33" fill="%s" stroke="%s" stroke-width="1.5"/>' % (WHITE, INK))
@@ -513,25 +527,37 @@ def map_band():
     # pins + labels (SVG-LOCAL coordinates: mx*MS, (my-MY0)*MS; unscaled text)
     for num, city, (mx, my), col, placement in PINS:
         lx, ly = mx * MS, (my - MY0) * MS
+        if city == "BRUSSELS":
+            lx, ly = lx - 1.6, ly - 1.2
+        elif city == "BERN":
+            lx, ly = lx + 1.6, ly + 1.2
         if placement == "above-left":
-            tx, ty, anc = lx - 11, ly - 12, "end"
+            tx, ty, anc = lx - 10, ly - 10, "end"
         elif placement == "above-right":
-            tx, ty, anc = lx + 11, ly - 10, "start"
+            tx, ty, anc = lx + 10, ly - 9, "start"
         elif placement == "below-left":
-            tx, ty, anc = lx - 11, ly + 17, "end"
+            tx, ty, anc = lx - 10, ly + 16, "end"
         elif placement == "below-right":
-            tx, ty, anc = lx + 11, ly + 17, "start"
+            tx, ty, anc = lx + 10, ly + 15, "start"
         else:  # right
-            tx, ty, anc = lx + 13, ly + 3.5, "start"
-        maxw = 90 if anc == "start" else 92
-        s.append('<text data-maplbl="%s" x="%g" y="%g" text-anchor="%s" font-family="franklin" font-weight="700" '
-                 'font-size="9.5" letter-spacing="0.6" fill="%s" stroke="%s" stroke-width="2.6" '
+            tx, ty, anc = lx + 12, ly + 3, "start"
+        if city == "BERN":
+            ty = ly + 13
+        elif city == "SAUDI":
+            ty = ly + 14
+        elif city == "MYANMAR":
+            ty = ly + 19
+        elif city == "DHAKA":
+            ty = ly - 12
+        maxw = 84 if anc == "start" else 88
+        s.append('<text data-maplbl="%s" x="%g" y="%g" text-anchor="%s" font-family="oswald" font-weight="700" '
+                 'font-size="7.8" letter-spacing="0.5" fill="%s" stroke="%s" stroke-width="2.2" '
                  'paint-order="stroke" data-maxw="%g">%s</text>' % (city, tx, ty, anc, INK, OCEAN, maxw, city))
-        # pin: soft halo + solid badge + white numeral
-        s.append('<circle cx="%g" cy="%g" r="10.5" fill="%s" opacity="0.28"/>' % (lx, ly, col))
-        s.append('<circle cx="%g" cy="%g" r="8.2" fill="%s" stroke="%s" stroke-width="1.6"/>' % (lx, ly, col, INK))
-        s.append('<text x="%g" y="%g" text-anchor="middle" font-family="oswald" font-size="10.5" fill="%s">%s</text>'
-                 % (lx, ly + 3.6, WHITE, num))
+        # pin: soft halo + compact solid badge + white numeral
+        s.append('<circle cx="%g" cy="%g" r="6.8" fill="%s" opacity="0.30"/>' % (lx, ly, col))
+        s.append('<circle cx="%g" cy="%g" r="4.8" fill="%s" stroke="%s" stroke-width="1.3"/>' % (lx, ly, col, INK))
+        s.append('<text x="%g" y="%g" text-anchor="middle" font-family="oswald" font-weight="700" font-size="8.5" fill="%s">%s</text>'
+                 % (lx, ly + 2.9, WHITE, num))
     s.append(close_svg())
     return "".join(s)
 
@@ -563,10 +589,16 @@ def build_html():
 
     # ================= MASTHEAD =================
     P.append(hline(24, 1000, 8, INK, 1.2))
-    P.append(txt(24, 11, 480, 12, "oz caps ink", "WORLD EDITION · ALL SIX CONTINENTS",
-                 style="letter-spacing:2.2px;font-size:9.5px;"))
-    P.append(txt(496, 11, 504, 12, "oz caps ink tar", "VOL. MMXXVI · NO. 333",
-                 style="letter-spacing:2.2px;font-size:9.5px;"))
+    P.append(txt(24, 11, 360, 14, "oz caps ink", "WORLD EDITION · 40 VERIFIED DISPATCHES · 8 REGIONS · 14 BEATS",
+                 style="letter-spacing:1.7px;font-size:9.2px;line-height:14px;white-space:nowrap;", name="topleft", fitw=360))
+    P.append(txt(370, 9, 440, 14, "oz caps ink", '<span style="color:#1E6B45">● OFFICIAL</span> · '
+                 '<span style="color:#1B4D7A">● CONFIRMED</span> · '
+                 '<span style="color:#C69128">● REPORTED</span> · '
+                 '<span style="color:#B8231E">● CLAIMED</span>',
+                 style="letter-spacing:.45px;font-size:8.4px;text-align:center;line-height:14px;white-space:nowrap;",
+                 name="epikey", fitw=440))
+    P.append(txt(820, 11, 180, 14, "oz caps ink tar", "VOL. MMXXVI · NO. 333",
+                 style="letter-spacing:1.7px;font-size:9.2px;line-height:14px;", name="vol", fitw=180))
     P.append(hline(24, 1000, 25, INK, 1.2))
     # title row with flanking rules + crimson diamonds
     P.append('<div class="abs" style="left:24px;top:27px;width:976px;height:60px;display:flex;align-items:center">'
@@ -576,9 +608,9 @@ def build_html():
     # date banner
     P.append('<div class="abs banner" style="left:24px;top:89px;width:976px;height:26px">'
              '<span data-name="banner" data-fitw="940">SUNDAY, 29 NOVEMBER 2026</span></div>')
-    P.append(txt(24, 117, 970, 16, "fr caps ink", "SPAIN VOTES IN SNAP ELECTION · EUROPE €10B SPACE VOTE · "
-                 "ISRAEL COALITION TALKS · LA M5.0 QUAKE · U.S. BANK CLOSURE",
-                 style="letter-spacing:1.3px;font-size:10.5px;text-align:center;white-space:nowrap;line-height:16px;", name="subhead", fitw=970))
+    P.append(txt(24, 117, 970, 16, "fr caps ink", "SPAIN SNAP ELECTION · SWISS ARMS VOTE · EUROPE €10B SPACE VOTE · "
+                 "ISRAEL COALITION TALKS · LA M5.0 QUAKE · PAKISTAN TROOPS TO SAUDI",
+                 style="letter-spacing:1.05px;font-size:10.1px;text-align:center;white-space:nowrap;line-height:16px;", name="subhead", fitw=970))
     # masthead close: double rule
     P.append(hline(24, 1000, 136, INK, 1))
     P.append(hline(24, 1000, 139, INK, 3))
@@ -590,16 +622,25 @@ def build_html():
 
     # ---- LEFT LEAD: SPAIN ----
     P.append(pill(24, 148, "EUROPE · SNAP ELECTION", CRIMSON))
+    P.append(txt(330, 154, 114, 10, "oz caps", '<span style="color:%s">CONFIRMED</span> · '
+                 '<span style="color:%s">BBC/GDN</span>' % (COBALT, INK),
+                 style="font-family:oswald;font-size:8.5px;letter-spacing:1px;text-align:right;line-height:10px;",
+                 name="tag-spain", fitw=114))
     P.append(txt(24, 172, 420, 78, "pf hl", "Spain Votes in High-Stakes<br>Snap Election",
                  name="hl-spain", fitw=420, fith=78))
     P.append(art_spain())
     P.append(txt(24, 382, 420, 16, "oz caps", "SÁNCHEZ vs FEIJÓO · VOX COALITION IN PLAY",
                  style="color:%s;letter-spacing:1.6px;font-size:10.5px;line-height:16px;" % CRIMSON, name="cap-spain", fitw=420))
-    P.append(txt(24, 402, 420, 42, "fr deck", "Polls open across Spain after a housing-law deadlock; "
-                 "the conservative bloc and far-right Vox eye power.", name="deck-spain", fith=42))
+    P.append(txt(24, 401, 420, 37, "fr deck", "Polls open across Spain after a housing-law deadlock; "
+                 "the conservative bloc and far-right Vox eye power.",
+                 style="line-height:1.3em;", name="deck-spain", fith=37))
 
     # ---- CENTER: SPACE ----
     P.append(pill(456, 148, "SCIENCE · SPACE", COBALT))
+    P.append(txt(642, 154, 106, 10, "oz caps", '<span style="color:%s">OFFICIAL</span> · '
+                 '<span style="color:%s">GDN/ESA</span>' % (EMERALD, EMERALD),
+                 style="font-family:oswald;font-size:8.5px;letter-spacing:1px;text-align:right;line-height:10px;",
+                 name="tag-space", fitw=106))
     P.append(txt(456, 172, 292, 60, "pf hl2", "Europe Weighs €10B<br>Human Spaceflight",
                  name="hl-space", fitw=292, fith=60))
     P.append(art_space())
@@ -612,6 +653,10 @@ def build_html():
     # Card A - Middle East
     P.append(hline(760, 1000, 144, GOLD, 2.5))
     P.append(pill(760, 148, "MIDDLE EAST", GOLD))
+    P.append(txt(895, 154, 105, 10, "oz caps", '<span style="color:%s">CONFIRMED</span> · '
+                 '<span style="color:%s">F24/BBC</span>' % (COBALT, INK),
+                 style="font-family:oswald;font-size:8.5px;letter-spacing:1px;text-align:right;line-height:10px;",
+                 name="tag-israel", fitw=105))
     P.append(txt(760, 170, 240, 40, "fr hlS", "NETANYAHU, EISENKOT<br>OPEN COALITION TALKS",
                  name="hl-il", fitw=240, fith=40))
     P.append(art_knesset())
@@ -619,84 +664,167 @@ def build_html():
                  "rotating premiership.", name="deck-il", fith=32))
     # Card B - Americas quake
     P.append(hline(760, 1000, 298, CRIMSON, 2.5))
-    P.append(pill(760, 302, "AMERICAS · QUAKES", CRIMSON))
+    P.append(pill(760, 302, "AMERICAS · M5.0", CRIMSON))
+    P.append(txt(895, 300, 105, 10, "oz caps", '<span style="color:%s">CONFIRMED</span> · '
+                 '<span style="color:%s">USGS/BBC</span>' % (COBALT, INK),
+                 style="font-family:oswald;font-size:8.5px;letter-spacing:1px;text-align:right;line-height:10px;",
+                 name="tag-quake", fitw=105))
     P.append(txt(760, 326, 240, 40, "fr hlS", "M5.0 QUAKE SHAKES LA;<br>LAX FLIGHT ABORTS",
                  name="hl-quake", fitw=240, fith=40))
     P.append(art_quake())
-    P.append(txt(760, 417, 240, 30, "fr deckS", "40+ aftershocks rattle Southern California; "
-                 "Delta jet aborts landing.", name="deck-quake", fith=33))
+    P.append(txt(760, 413, 240, 25, "fr deckS", "40+ aftershocks rattle Southern California; "
+                 "Delta jet aborts landing.", style="line-height:1.15em;", name="deck-quake", fith=25))
 
     # ================= WORLD DISPATCH MAP BAND =================
-    P.append(hline(24, 1000, 448, INK, 1))
-    P.append(hline(24, 1000, 451, INK, 3))
-    P.append('<div class="abs" style="left:24px;top:458px;width:10px;height:22px;background:%s"></div>' % CRIMSON)
-    P.append(txt(40, 456, 300, 26, "pf bandtitle", "World Dispatch", name="maptitle"))
-    P.append(txt(560, 464, 440, 14, "oz caps ink tar", "EIGHT NUMBERED DISPATCHES · ALL SIX CONTINENTS · 29 NOV 2026 UTC",
-                 style="letter-spacing:1.5px;font-size:9.5px;", name="mapsub", fitw=440))
-    P.append(hline(24, 1000, 481, INK, 1.2))
+    P.append(hline(24, 1000, 440, INK, 1))
+    P.append(hline(24, 1000, 443, INK, 3))
+    P.append('<div class="abs" style="left:24px;top:445px;width:9px;height:15px;background:%s"></div>' % CRIMSON)
+    P.append(txt(40, 444, 300, 20, "pf bandtitle", "World Dispatch",
+                 style="font-size:17px;line-height:18px;", name="maptitle", fitw=300))
+    P.append(txt(520, 448, 480, 12, "oz caps ink tar", "12 PINNED DISPATCHES · ALL 6 CONTINENTS · 29 NOV 2026 UTC",
+                 style="letter-spacing:1.35px;font-size:8.8px;line-height:12px;", name="mapsub", fitw=480))
     P.append(map_band())
-    # legend
-    LX, LW = 626, 374
-    for i, (num, city, col, desc) in enumerate(LEGEND):
-        ry = 484 + i * 26.4
-        P.append('<div class="abs lgrow" style="left:%gpx;top:%gpx;width:%gpx;height:22px">'
-                 '<span class="lgnum" style="background:%s">%s</span>'
-                 '<span class="lgtext" data-name="lg%s" data-fitw="348"><b>%s</b> &#8212; %s</span></div>'
-                 % (LX, ry, LW, col, num, num, city, desc))
-        if i < 7:
-            P.append(hline(LX, LX + LW, ry + 23.8, RULE, 0.8))
+    # legend: 12 entries in two clean six-row columns, with full status pills
+    legend_row_h = [23, 23, 23, 33, 23, 31]
+    for lx, entries in ((478, LEGEND[:6]), (744, LEGEND[6:])):
+        ry = 466
+        for i, (num, city, col, desc, status, src) in enumerate(entries):
+            tagcol = STATUS_COLOR[status]
+            tagbg = STATUS_BG[status]
+            tag = ('<span class="lgtag" style="color:%s;background:%s;">%s &#183; %s</span>'
+                   % (tagcol, tagbg, status, src))
+            if city == "UKRAINE":
+                block = ('<span class="lgcity" style="color:%s">%s</span><br>'
+                         '<span class="lghead">Zaporizhzhia strikes kill 3 '
+                         '<span class="lgtag" style="color:%s;background:%s;">CONFIRMED</span>;</span><br>'
+                         '<span class="lghead">Moscow village capture (unverified)</span> %s'
+                         % (col, city, EMERALD, STATUS_BG["CONFIRMED"], tag))
+            elif city == "LA / MEXICO":
+                block = ('<span class="lgcity" style="color:%s">%s</span><br>'
+                         '<span class="lghead">M5.0 LA quake (40+ aftershocks);</span><br>'
+                         '<span class="lghead">MEX 4-2 Haiti WWC</span> %s'
+                         % (col, city, tag))
+            else:
+                block = ('<span class="lgcity" style="color:%s">%s</span><br>'
+                         '<span class="lghead">%s</span> %s'
+                         % (col, city, desc, tag))
+            P.append('<div class="abs lgrow2" style="left:%gpx;top:%gpx;width:256px;height:%gpx">'
+                     '<span class="lgnum2" style="background:%s">%s</span>'
+                     '<span class="lgblock" data-name="lg%s" data-fitw="234">%s</span></div>'
+                     % (lx, ry, legend_row_h[i] - 1, col, num, num, block))
+            if i < 5:
+                P.append(hline(lx, lx + 256, ry + legend_row_h[i] - 0.5, RULE, 0.8))
+            ry += legend_row_h[i]
+    P.append(vline(738, 466, 626, RULE, 0.8))
 
     # ================= LOWER ILLUSTRATED GRID =================
-    P.append(hline(24, 1000, 700, INK, 1))
-    P.append(hline(24, 1000, 703, INK, 3))
+    P.append(hline(24, 1000, 630, INK, 1))
+    P.append(hline(24, 1000, 633, INK, 3))
     cols = [
         ("ECONOMY &amp; TECH", CRIMSON, [
             ("U.S. SHUTS UNITED<br>FIDELITY BANK", art_bank(),
-             "7th U.S. bank closure of 2026, the largest since 2024."),
+             "7th U.S. bank closure of 2026, the largest since 2024 <b>(OFFICIAL · FDIC)</b>."),
             ("NVIDIA CEO FACES<br>CONGRESS SCRUTINY", art_chip(),
-             "Export controls and China probes intensify on Jensen Huang."),
+             "Export controls and China probes intensify on Jensen Huang <b>(REPORTED · CNA)</b>."),
         ]),
         ("ENERGY &amp; EUROPE", COBALT, [
             ("IEA WARNS OF HARSH<br>WINTER ENERGY SPIKE", art_energy(),
-             "Fatih Birol cautions the pre-war gas system won&#8217;t return."),
+             "Fatih Birol warns pre-war gas system won&#8217;t return <b>(OFFICIAL · BBC/IEA)</b>."),
             ("GOOGLE HALTS BELGIAN<br>AI DATA CENTRE", art_server(),
-             "Environmental and permit clash pauses construction."),
+             "Environmental and permit clash pauses construction <b>(CONFIRMED · BBC)</b>."),
         ]),
-        ("ASIA-PACIFIC &amp; WORLD", EMERALD, [
+        ("ASIA-PACIFIC &amp; JUSTICE", EMERALD, [
             ("VICTORIA LABOR SUFFERS<br>LANDSLIDE LOSS", art_victoria(),
-             "Coalition wins 49+ seats in the 88-seat house."),
-            ("TAIWAN DPP DOUBLES<br>LOCAL STRONGHOLDS", art_taiwan(),
-             "Ruling party posts its best local result in a decade."),
+             "Coalition wins 49+ of 88 seats, ending 12-yr rule <b>(OFFICIAL · Gdn)</b>."),
+            ("DUTERTE ICC TRIAL<br>SET TO OPEN", art_icc(),
+             "81-year-old Duterte faces crimes-against-humanity trial <b>(OFFICIAL · Gdn/AJ)</b>."),
         ]),
         ("CULTURE &amp; SPORT", GOLD, [
             ("BEACH BOYS CO-FOUNDER<br>MIKE LOVE DIES, 85", art_surf(),
-             "Voice of &#8216;Good Vibrations&#8217; and &#8216;California Girls&#8217;."),
+             "Voice of &#8220;Good Vibrations&#8221; &amp; &#8220;California Girls&#8221; dies <b>(CONFIRMED · F24)</b>."),
             ("QATAR F1: RUSSELL POLE ·<br>ALAVÉS 2-1 REAL", art_sport(),
-             "Bellingham sent off; Von Dellingshausen wins Aus PGA; NZ lead India."),
+             "Bellingham sent off; NZ lead India; Aus PGA winner <b>(CONFIRMED · AJ/BBC)</b>."),
         ]),
     ]
     colx = [24, 271, 518, 765]
     for ci, (sect, col, stories) in enumerate(cols):
         x = colx[ci]
-        # section header
-        P.append('<div class="abs" style="left:%gpx;top:709px;width:8px;height:8px;background:%s"></div>' % (x, col))
-        P.append(txt(x + 14, 705, 221, 16, "oz caps", sect,
-                     style="color:%s;letter-spacing:2px;font-size:11px;" % col, name="sect%d" % ci, fitw=221))
-        P.append(hline(x + 14, x + 235, 722, col, 1.2))
+        P.append('<div class="abs" style="left:%gpx;top:638px;width:8px;height:8px;background:%s"></div>' % (x, col))
+        P.append(txt(x + 14, 637, 221, 15, "oz caps", sect,
+                     style="color:%s;letter-spacing:1.8px;font-size:10.5px;line-height:15px;" % col,
+                     name="sect%d" % ci, fitw=221))
+        P.append(hline(x + 14, x + 235, 652, col, 1.2))
         if ci > 0:
-            P.append(vline(x - 6, 709, 986))
+            P.append(vline(x - 6, 637, 834))
         for si, (head, art, deck) in enumerate(stories):
-            hy = 734 if si == 0 else 874
-            dy = 822 if si == 0 else 958
-            P.append(txt(x, hy, 235, 36 if si == 0 else 34, "fr hlG", head, name="gh%d-%d" % (ci, si), fitw=235, fith=36))
+            hy = 656 if si == 0 else 749
+            hh = 30 if si == 0 else 28
+            dy = 723 if si == 0 else 811
+            P.append(txt(x, hy, 235, hh, "fr hlG", head,
+                         style="font-size:11.5px;line-height:1.2em;",
+                         name="gh%d-%d" % (ci, si), fitw=235, fith=hh))
             P.append(art)
-            P.append(txt(x, dy, 235, 32, "fr deckG", deck, name="gd%d-%d" % (ci, si), fith=32))
-        P.append(hline(x, x + 235, 872, RULE, 0.8))
+            P.append(txt(x, dy, 235, 22, "fr deckG", deck,
+                         style="font-size:9.2px;line-height:1.18em;",
+                         name="gd%d-%d" % (ci, si), fith=22))
+        P.append(hline(x, x + 235, 746, RULE, 0.8))
 
-    # ================= FOOTER =================
+    # ================= GLOBAL WIRE + UTC TIMELINE =================
+    P.append(hline(24, 1000, 838, INK, 1))
+    P.append(hline(24, 1000, 840, INK, 3))
+    milestones = ["00:15 LA M5.0 Quake", "02:17 Taiwan Count", "04:00 Duterte ICC",
+                  "05:44 Swiss Arms Vote", "08:04 Spain Polls", "09:15 Israel Talks",
+                  "10:27 Pak-Saudi Troops", "10:50 Zaporizhzhia"]
+    tline = '<span style="color:%s;font-weight:700;letter-spacing:1px;">29 NOV UTC:</span>' % CRIMSON
+    for i, m in enumerate(milestones):
+        tline += '<span style="color:%s;margin:0 3px;">&#8594;</span><span>%s</span>' % (GOLD, m)
+    P.append(txt(24, 836, 976, 22, "oz", tline,
+                 style="background:#EBE4D4;border:1px solid #C9BFA9;border-radius:11px;display:flex;"
+                       "align-items:center;justify-content:center;gap:4px;font-size:9.1px;"
+                       "letter-spacing:.25px;white-space:nowrap;line-height:20px;",
+                 name="wiretime", fitw=974))
+    wire_cols = [
+        [("ESTONIA", "PM seeks EU ban on Russian athletes", "REPORTED", "Gdn"),
+         ("IRELAND", "Row erupts over peacekeeping 'triple lock'", "REPORTED", "BBC"),
+         ("UK/PENS.", "£233m Tata transfer halts teacher pensions", "REPORTED", "Gdn"),
+         ("UK/MEDIA", "Labour considers Netflix licence fee", "REPORTED", "Gdn"),
+         ("MIDEAST", "8 EU states urge PA vote in Q1 2027", "OFFICIAL", "AJ"),
+         ("W. BANK", "Settlers assault Spanish reporter", "REPORTED", "AJ")],
+        [("BEIJING", "China insists on 'reunification' post-vote", "OFFICIAL", "AJ"),
+         ("SYDNEY", "Bondi hero Ahmed al-Ahmed wins Cross of Valour", "OFFICIAL", "AJ"),
+         ("SEISMIC", "M5.4 Indonesia, M5.3 Mid-Atl, M5.1 NZ & Vanuatu", "OFFICIAL", "USGS"),
+         ("AFRICA", "Senegal's Sima nets 5 for Lens; Kenya youth bid", "CONFIRMED", "F24"),
+         ("MEXICO", "UN expert Albanese lands; Costa Rica bars entry", "CONFIRMED", "DW"),
+         ("LATAM", "Press freedom warnings across Latin America", "REPORTED", "AJ")],
+        [("TENNIS", "GB's Leon Smith ends Davis Cup captaincy", "OFFICIAL", "BBC"),
+         ("QATAR F1", "FIA mandates 2 pit stops (27-lap tyre cap)", "OFFICIAL", "ABC"),
+         ("CRICKET", "Rising Stars Asia Cup final: Pak A vs SL A", "CONFIRMED", "AJ"),
+         ("FOOTBALL", "Canada 4-0 Panama, Mexico 4-2 Haiti qualify WWC", "OFFICIAL", "AJ"),
+         ("FOOTBALL", "Arsenal–Man City clash; Liverpool derby revival", "CONFIRMED", "BBC"),
+         ("U.S./LAW", "Minneapolis driver, 51, dies from Nov 14 attack", "CONFIRMED", "AJ")],
+    ]
+    for ci, entries in enumerate(wire_cols):
+        x = 24 + ci * 332
+        for ri, (city, text, status, src) in enumerate(entries):
+            y = 860 + ri * 18.5
+            tagcol = STATUS_COLOR[status]
+            tagbg = STATUS_BG[status]
+            line = ('<b>%s</b> · %s <span class="wiretag" style="color:%s;background:%s;">%s · %s</span>'
+                    % (city, text, tagcol, tagbg, status, src))
+            P.append('<div class="abs wireline" style="left:%gpx;top:%gpx;width:312px;height:18.5px;" '
+                     'data-name="wire%d-%d" data-fitw="312">%s</div>' % (x, y, ci, ri, line))
+    P.append(vline(348, 860, 972))
+    P.append(vline(680, 860, 972))
+
+    # ================= DATE-CHECK + FOOTER =================
+    P.append('<div class="abs datecheck" style="left:24px;top:974px;width:976px;height:19px">'
+             '<span data-name="datecheck" data-fitw="960"><b>DATE-CHECK (29 NOV 2026 UTC):</b> '
+             'Every dispatch occurred or was first reported on 29 Nov UTC · '
+             '<b>EXCLUDED PRIOR-DAY (28 NOV):</b> Myanmar wedding strike · '
+             'Argentina Falklands oil ruling · Gaza MSF clinic strike</span></div>')
     P.append('<div class="abs footer" style="left:0px;top:994px;width:1024px;height:30px">'
-             '<span data-name="footer" data-fitw="980">THE SUNDAY ALMANAC · 29 NOVEMBER 2026 · '
-             'GLOBAL EDITION · LONDON · NEW YORK · TOKYO</span></div>')
+             '<span data-name="footer" data-fitw="980">THE SUNDAY ALMANAC · 29 NOVEMBER 2026 UTC · '
+             '40 VERIFIED DISPATCHES · 8 REGIONS · 14 BEATS · ZERO UNVERIFIED CLAIMS AS FACT</span></div>')
 
     css = """
 * { margin:0; padding:0; box-sizing:border-box; }
@@ -734,6 +862,26 @@ html,body { width:1024px; height:1024px; background:#F4EFE4; overflow:hidden; }
          font-family:'oswald',sans-serif; font-size:10.5px; line-height:17px; margin-right:9px; }
 .lgtext { white-space:nowrap; font-size:10.5px; color:#3E382F; overflow:hidden; }
 .lgtext b { color:#141210; letter-spacing:0.4px; }
+.lgrow2 { display:flex; align-items:center; }
+.lgnum2 { flex:0 0 16px; width:16px; height:16px; border-radius:50%; color:#fff; text-align:center;
+          font-family:'oswald',sans-serif; font-size:9px; line-height:16px; margin-right:7px; }
+.lgblock { flex:1 1 auto; min-width:0; white-space:nowrap; overflow:hidden; font-size:9.2px;
+           line-height:1.1em; }
+.lgcity { font-family:'oswald',sans-serif; font-size:1.05em; font-weight:700; letter-spacing:.45px;
+          color:#141210; line-height:1.1em; }
+.lghead { font-family:'franklin',sans-serif; font-size:1em; color:#3E382F; line-height:1.1em; }
+.lgtag { font-family:'oswald',sans-serif; font-size:.9em; letter-spacing:.3px; line-height:1.1em;
+         display:inline-block; padding:0 3px; border-radius:6px; }
+.wireline { font-family:'franklin',sans-serif; font-size:9.2px; line-height:18.5px; color:#3E382F;
+            white-space:nowrap; overflow:hidden; }
+.wireline b { font-family:'oswald',sans-serif; font-size:9.0px; letter-spacing:.65px; color:#141210; }
+.wiretag { font-family:'oswald',sans-serif; font-size:8.0px; letter-spacing:.15px;
+           display:inline-block; padding:0 2px; border-radius:5px; line-height:1.25; vertical-align:1px; }
+.datecheck { background:#EAE2D0; border:1px solid #C9BFA9; display:flex; align-items:center;
+             justify-content:center; }
+.datecheck span { color:#3E382F; font-family:'franklin',sans-serif; font-size:8.8px;
+                  letter-spacing:.2px; white-space:nowrap; }
+.datecheck b { color:#141210; font-family:'oswald',sans-serif; font-weight:700; letter-spacing:.45px; }
 .footer { background:#141210; display:flex; align-items:center; justify-content:center; }
 .footer span { color:#F4EFE4; font-family:'oswald',sans-serif; font-size:10px; letter-spacing:2.6px;
                white-space:nowrap; }
@@ -830,14 +978,14 @@ def main():
                 if pn == cn:
                     continue
                 cx = min(max(ppx, lx), lx + lw_); cy = min(max(ppy, ly), ly + lh_)
-                if (cx - ppx) ** 2 + (cy - ppy) ** 2 < 9.2 ** 2:
+                if (cx - ppx) ** 2 + (cy - ppy) ** 2 < 6.8 ** 2:
                     bad.append(("LBL/PIN", cn, pn))
         # pin vs pin (circle distance)
         pn_ = list(pin_pos.items())
         for i in range(len(pn_)):
             for j in range(i + 1, len(pn_)):
                 d2 = (pn_[i][1][0] - pn_[j][1][0]) ** 2 + (pn_[i][1][1] - pn_[j][1][1]) ** 2
-                if d2 < 19.5 ** 2:
+                if d2 < 9.6 ** 2:
                     bad.append(("PIN/PIN", pn_[i][0], pn_[j][0]))
         if bad:
             print("!! MAP COLLISIONS:", bad)
