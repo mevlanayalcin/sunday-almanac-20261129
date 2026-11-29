@@ -63,7 +63,7 @@ def m2d(mx, my):
 
 # City pin positions in native map coords (verified on land via the ASCII
 # geography probes: Iberia / Ukraine plain / Levant coast / Bengal delta /
-# Taiwan island / Victoria coast / Mexican highlands).
+# Taiwan island / Victoria coast / U.S. West Coast).
 PINS = [
     ("1", "MADRID",      (227.1, 65.8), CRIMSON, "below-left"),
     ("2", "BRUSSELS",    (237.4, 50.2), COBALT,  "above-left"),
@@ -72,18 +72,18 @@ PINS = [
     ("5", "DHAKA",       (346.8, 90.5), CRIMSON, "below-left"),
     ("6", "TAIPEI",      (384.8, 89.3), COBALT,  "below-right"),
     ("7", "MELBOURNE",   (403.5, 181.3), GOLD,   "above-left"),
-    ("8", "MEXICO CITY", (105.8, 97.0), CRIMSON, "below-left"),
+    ("8", "LOS ANGELES",  (88.5, 75.2),  CRIMSON, "below-left"),
 ]
 
 LEGEND = [
     ("1", "MADRID", CRIMSON, "Spain votes in snap general election"),
     ("2", "BRUSSELS", COBALT, "Google halts Belgian AI data-centre build"),
-    ("3", "KYIV / LIBYA", COBALT, "Zelenskyy rejects U.S. war-payment deal"),
-    ("4", "TEL AVIV / YEMEN", GOLD, "Israel coalition talks; U.S.-Iran boat claim"),
+    ("3", "KYIV", COBALT, "Zelenskyy rejects U.S. war-payment deal"),
+    ("4", "TEL AVIV", GOLD, "Netanyahu &amp; Eisenkot open coalition talks"),
     ("5", "DHAKA", CRIMSON, "Clashes kill 1 ahead of ex-PM Hasina return"),
     ("6", "TAIPEI", COBALT, "Taiwan local vote: DPP doubles seats"),
     ("7", "MELBOURNE", GOLD, "Victoria Coalition ends 12-year Labor rule"),
-    ("8", "MEXICO / U.S.", CRIMSON, "Regulators close United Fidelity Bank"),
+    ("8", "LOS ANGELES / U.S.", CRIMSON, "M5.0 quake; U.S. closes Fidelity Bank"),
 ]
 
 # ------------------------------------------------------------- svg helpers -
@@ -185,9 +185,12 @@ def art_spain(w=420, h=130):
     return "".join(s)
 
 # ---------------------------------------------------------------- art: space
-def art_space(w=292, h=144):
+def art_space(w=292, h=132):
+    # h shortened 144 -> 132 (bottom edge now y=368) so the caption below gets
+    # a crisp 6px breathing gap off the box border; art lifted 12px inside.
     s = [svg_open(456, 236, w, h)]
     s.append('<rect x="0.75" y="0.75" width="%g" height="%g" fill="%s" stroke="%s" stroke-width="1.5"/>' % (w - 1.5, h - 1.5, COBALT, INK))
+    s.append('<g transform="translate(0,-12)">')
     # scattered stars
     for (sx, sy, r) in [(24, 88, 1.6), (60, 118, 1.2), (96, 60, 1.4), (120, 30, 1.1), (150, 108, 1.3),
                         (176, 44, 1.5), (210, 118, 1.2), (236, 96, 1.5), (262, 66, 1.2), (278, 112, 1.4),
@@ -228,6 +231,7 @@ def art_space(w=292, h=144):
     s.append('<path d="M166,64 C160,74 150,80 142,96 C152,92 158,96 164,92 C168,100 178,100 180,92 C186,96 192,92 196,84 C186,78 176,72 172,64 Z" fill="%s"/>' % GOLD)
     s.append('<path d="M168,66 C164,72 158,78 154,88 C160,84 166,86 172,82 C176,88 182,86 184,80 C178,74 172,70 172,66 Z" fill="%s"/>' % CRIMSON)
     s.append("</g>")
+    s.append("</g>")   # end translate(0,-12) lift group
     s.append(close_svg())
     return "".join(s)
 
@@ -305,10 +309,10 @@ def art_bank(w=235, h=46):
     s.append('<line x1="182" y1="2" x2="182" y2="14" stroke="%s" stroke-width="1.1"/>' % INK)
     s.append('<rect x="136" y="14" width="60" height="17" fill="%s" stroke="%s" stroke-width="1.6"/>' % (WHITE, INK))
     s.append('<text x="166" y="26.5" text-anchor="middle" font-family="oswald" font-size="10.5" letter-spacing="2.5" fill="%s">CLOSED</text>' % CRIMSON)
-    # padlock
-    s.append('<path d="M222,20 v-5 a6,6 0 0 1 12,0 v5" stroke="%s" stroke-width="2.6" fill="none"/>' % INK)
-    s.append('<rect x="217" y="20" width="22" height="15" rx="2.5" fill="%s" stroke="%s" stroke-width="1.6"/>' % (GOLD, INK))
-    s.append('<circle cx="228" cy="26.5" r="2.2" fill="%s"/>' % INK)
+    # padlock (shifted 12 units left so it clears the column divider)
+    s.append('<path d="M210,20 v-5 a6,6 0 0 1 12,0 v5" stroke="%s" stroke-width="2.6" fill="none"/>' % INK)
+    s.append('<rect x="205" y="20" width="22" height="15" rx="2.5" fill="%s" stroke="%s" stroke-width="1.6"/>' % (GOLD, INK))
+    s.append('<circle cx="216" cy="26.5" r="2.2" fill="%s"/>' % INK)
     s.append(close_svg())
     return "".join(s)
 
@@ -599,7 +603,7 @@ def build_html():
     P.append(txt(456, 172, 292, 60, "pf hl2", "Europe Weighs €10B<br>Human Spaceflight",
                  name="hl-space", fitw=292, fith=60))
     P.append(art_space())
-    P.append(txt(456, 372, 292, 16, "oz caps", "FIRST INDEPENDENT ASTRONAUT PROGRAMME",
+    P.append(txt(456, 374, 292, 16, "oz caps", "FIRST INDEPENDENT ASTRONAUT PROGRAMME",
                  style="color:%s;letter-spacing:1.5px;font-size:10px;line-height:16px;" % COBALT, name="cap-space", fitw=292))
     P.append(txt(456, 392, 292, 40, "fr deck2", "Ministers vote on the continent&#8217;s first independent "
                  "astronaut programme.", name="deck-space", fith=40))
@@ -619,7 +623,7 @@ def build_html():
     P.append(txt(760, 326, 240, 40, "fr hlS", "M5.0 QUAKE SHAKES LA;<br>LAX FLIGHT ABORTS",
                  name="hl-quake", fitw=240, fith=40))
     P.append(art_quake())
-    P.append(txt(760, 414, 240, 30, "fr deckS", "40+ aftershocks rattle Southern California; "
+    P.append(txt(760, 417, 240, 30, "fr deckS", "40+ aftershocks rattle Southern California; "
                  "Delta jet aborts landing.", name="deck-quake", fith=33))
 
     # ================= WORLD DISPATCH MAP BAND =================
@@ -691,8 +695,8 @@ def build_html():
 
     # ================= FOOTER =================
     P.append('<div class="abs footer" style="left:0px;top:994px;width:1024px;height:30px">'
-             '<span data-name="footer" data-fitw="980">THE SUNDAY ALMANAC · 29 NOVEMBER 2026 · ALL DISPATCHES VERIFIED '
-             'FOR 29 NOV 2026 UTC · ZERO SPECULATION</span></div>')
+             '<span data-name="footer" data-fitw="980">THE SUNDAY ALMANAC · 29 NOVEMBER 2026 · '
+             'GLOBAL EDITION · LONDON · NEW YORK · TOKYO</span></div>')
 
     css = """
 * { margin:0; padding:0; box-sizing:border-box; }
